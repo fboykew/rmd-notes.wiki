@@ -1,0 +1,196 @@
+---
+title: "Linear Models 2 : Anovas"
+header-includes:
+   - \usepackage{knitr}
+   - \usepackahe{dplyr}
+output: html_document
+---
+* ANOVAS (analysis of varience) calculates the significance by comparing the variation.  
+* Compares variability **between** treatments to those **within** treatments.  
+* If the treatments differ, then between varience should be greater than within variation.
+
+Using the `lm` and `aov` functions   
+### Compare the stem length of seedlings grown for two weeks and exposed to different high medium or low light levels.
+
+#### Creating some data
+```{r echo=TRUE}
+stem1<-c(13.9,14.5,13.4,13.8,14.1,14.1,14.6,13.6,13.9,14.3,14.0,14.2,13.3,13.8,14.1)# creates a vector of data
+light1<-rep(c("high", "medium","low"), each=5) #creates a vector of catergorical variables. each taking 5 values along the array
+```
+#### Representing the data in a box plot
+```{r}
+boxplot(stem1 ~ light1) #creates a box plot
+abline(h=mean(stem1), lwd=3, lty=2, col="red") # grand mean
+abline(h=mean(stem1[which(light1=="high")]), lwd=1, lty=2, col="blue") # high mean
+abline(h=mean(stem1[which(light1=="medium")]), lwd=1, lty=2, col="darkgreen") # medium mean
+abline(h=mean(stem1[which(light1=="low")]), lwd=1, lty=2, col="pink") # low mean
+```
+So the box plot shows the grand mean, the "high, medium and low" means. 
+It shows that the thin dashed lines are close to the grand mean (thick red line) of the whole data set. 
+So if there is no difference betwee the dashed lines then the varience of the treatment means will be small compared to the variences within each f the treatment (the residual around each treatment mean.
+### Linear model
+```{r}
+mod1 <- lm(stem1 ~ light1) #creates a lm
+summary(mod1)
+```
+#### Explaining the model  
+##### Estimate std.
+* (intercept/Beta): the mean stem length for "high" light.  
+* "low": difference in stem lenght between "high" and "low"  
+* "medium": difference in stem length between "high" and "medium"    
+**so to calculate the stem length for low and medium, add them on to high.**
+##### However, there is no **significant** diference.   
+(based on the p-values). Low and medium show what are the probablity of the difference in length being different from 0 
+
+This is shown, not just in the individual ones, but also the F-statistic p-value.   
+### Shown with an Anova
+```{r}
+mod1 <- aov(stem1 ~ light1)
+summary(mod1) #fits an anova
+```  
+#### Explaining the model
+**light1**
+* Sum Sq: (sum of squares) is the squared devation of each treament mean (dotted line) from the grand mean (red line).  
+* Mean Sq (Variance): SS/df = 0.1293/(3-1) ie number of observations - 1 (also known as a Mean Sq) = 
+
+**residuals**  
+* Residuals SS(RSS) = 1.7200 (the Sum Sq deviation of every data point (n=10) from the grand mean. 
+* Mean Sq (Varience) of that would be **1.72/3*(5-1) 
+  
+Variance of treatment means (0.065) is small compared to variance (0.145) ratio being 0.065/0.145 = 0.446 which is tiny.
+F-table df2,12 p-value 0.65   
+
+##### Another Example
+Treatment SS = 2.692
+Treatment MS = 1.346  
+    
+Residual SS = 1.684 
+Residual MS = 0.1403  
+  
+F-ratio = 2.692/0.1403=9.591 (9x) the difference between the treatment MS compared to the rsiduals MS/ F-ratio 0.00323   
+**this would be a significant ANOVA** 
+
+### Another Example (Looking at Assumptions)
+
+#### Assumptions of Linear Models
+* Assumption 1: **Random sampling**  
+Your samples should be randomly selected from the
+population. This is a sample design issue.
+* Assumption 2: **Independent data points**  
+e.g. if you measure the same individual multiple
+times (repeated measures) or if you have nested
+data (where observations are grouped together e.g.
+treatment blocks). This is a sample design issue.
+* Assumption 3: **Normality of error residuals.**  
+* Assumption 4: **Homogeneity of residual variance.**  
+* Assumption 5: **Linearity of effects.**  
+
+**Check assumptions using the `plot(model)` function**
+  
+#### Example: Compare the the effects of three amino acids: carnosine, histidine and imidazole on ascorbate-iron lipid peroxidation in rat liver microsomes.
+Also using the **dplyr** library.  
+
+
+
+### Now using a different data set (with dplyr)
+dplyr library - makes things easier to debug
+1. make data frame
+2. send (%>%) dataframe to be grouped by amino variable
+3. send grouped data frame to have the mean of perox calculated for each of the amino subsets 
+```{r echo=FALSE}
+library(dplyr)
+perox<-c(13.9,14.5,13.4,13.8,14.1,13.5,13.9,13.2,12.7,12.8,14.1,13.7,13.5,14.2,13.6)
+amino <- as.factor(gl(3, 5)) #setting it as a catergorical (factor variable) as it wasn't before. 
+levels(amino) <- list("carn"=1, "hist"=2, "imid"=3)
+data_frame(perox,amino)%>%group_by(amino)%>%summarise(mean(perox)) #this is a dplyr function rather than the tapply function in R
+```
+
+##### Run a linear Model
+```{r}
+model1 <- lm(perox ~ amino)
+model1
+```
+##### Check Assumptions
+```{r}
+par(mfrow = c(2, 2))
+plot(model1)
+```
+#### Evaluating the Results:
+1. Amino 2 = (13.94 - 0.72)
+2. Amino 3 = (13.94 - 0.12)  
+The data is fairly normally distributed and the residuals aren't bad.  
+
+
+Here we needed to make sure that we were using a factor variable so it can be coercercd into a new mode.
+
+```{r}
+anova(model1)
+```
+**There is a significant difference between the means!**  
+Now you need to explore exactly what is different and by how much!  
+We can do this by simplifying the model 
+
+Anovas do the following: 
+```{r}
+model2 <- lm(perox~1) #this deletes the predictor value
+summary(model2)
+anova(model1,model2) #comparing a model with and without amino
+```
+
+
+### Exploring Model1
+```{r}
+names(model1) # all the sub-objects inside the object that we created called model1
+model1$coefficients # returns coefficient estimates from summary table
+model1$residuals # returns residual from the model (distance between observed and predicted value)
+model1$fitted.values # returns predicted values, which are the means of each level
+perox - model1$fitted.values # What is this?
+predict(model1) # Why are the predicted values the same as the fitted values?
+summary(model1)
+```
+
+The summary (and the box plot earlier) show that  
+1. Carnitine is not different from imidime
+2. Amino 1 is different from Amino 2 (p=0.017)
+3. Amino 1 is not different from Amino 3 (p=0.653)
+
+The intercept is the first model aplphabetcally using Amino 1 as the reference. So it doesnt say anything about the camparison between amino 2 and amino 3.  
+  
+In order to do this you can combine amino 2 and amino 3 into one level (CI). It should explain the same ammount of variance as the original model 
+##### Use dplyr command  `mutate()`  
+* create a new variable in a new column (amino4)
+* Values of new variable are dependent on the values in another column
+* FOr each row, if the value of amino 3 is "carn" or "imid", then we want the value of amino4 to be CI, else we want it to be "H".   
+* | is the OR operator  
+* replace the original data frame with the mitated one, still with the same name.
+```{r}
+peroxdf <- data_frame(perox, amino)
+peroxdf <- mutate(peroxdf, amino2 = ifelse(amino == "carn" | amino == "imid", "CI", "H"))
+peroxdf$amino2 <- as.factor(peroxdf$amino4) #make amino 4 as a factor variable
+```
+This can also be done as a r function (see notes), which kind of looks similar to the work in Java script.       
+##### Check assumptions of the new model:
+```{r}
+model3 <- lm(perox~amino2, data=peroxdf)
+par(mfrow=c(2,2))
+plot(model3)
+par(mfrow=c(1,1))
+```
+Residuals ok so lets check the significance and compare it to the old model.     
+```{r}
+summary(model1) 
+summary(model3) 
+```
+#### Explaining the model:  
+* The combined amino Imid and Carn are still significantly different from the more complex model so we accept the simplest model.  
+* The SEs decreased and the estimates are consitent with the previous model (which is good)  
+* CHECK THIS WITH AN ANOVA?
+
+```{r} 
+anova(model1,model3)
+```
+No significant difference    
+
+
+**but how to check the difference between histine and imidine?** 
+Just subset the original data fram to include only histidine and imidine running another linear model. 
